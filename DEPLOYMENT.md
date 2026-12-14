@@ -89,8 +89,16 @@ reason goes to the log and never into the response. Laravel logs to stderr in
 production, so errors are in:
 
 ```bash
-ssh vps 'cd /home/ubuntu/traefik-projects/Mission-Employed && docker compose logs --since 1h laravel'
+ssh vps 'cd /home/ubuntu/traefik-projects/Mission-Employed && timeout 30 docker compose logs --since 1h laravel'
 ```
+
+Keep the `timeout` on every `docker logs` on this server. A `docker logs`
+that hangs keeps dockerd at 100% of a core for as long as the client lives,
+and a client left behind by a dropped SSH session lives for days. Twice
+(2026-11-23 and 2026-12-12) that got the VM throttled by Hostinger and took
+every site on it down. The cause was a host logrotate rule truncating
+Docker's own log files, removed on 2026-12-14. Docker rotates them itself
+(`/etc/docker/daemon.json`: 10m × 3), so do not add one back.
 
 Run the probe by hand from anywhere with `scripts/uptime-check.sh`, or trigger
 it through Actions → Uptime → *Run workflow*.

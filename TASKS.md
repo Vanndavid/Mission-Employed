@@ -80,6 +80,24 @@ connections. Fixed on 2026-11-25: the hung client was killed and redis
 unpublished, and steal dropped back to about 2%. A response-time alert would
 have caught it on day one.
 
+The fourth was the third again, and this time the cause was found. Since
+2026-07-02 a host logrotate rule (/etc/logrotate.d/docker-containers) had
+been running `copytruncate` every night on Docker's own json logs, which
+dockerd already rotates (daemon.json: 10m x 3). After a truncation dockerd's
+idea of a log file's size is larger than the file, and `docker logs` on that
+container spins in tailfile.Scan forever, holding a core for as long as the
+client lives. Three were left behind by debugging sessions: one on
+2026-12-08 11:59 UTC (aicompliance_backend), which pinned a core, and two on
+2026-12-12 12:16 (mission_employed_laravel and _nginx), run while looking into
+a probe failure at 10:38. With both cores pinned, Hostinger capped the VM
+from 16:00 (70% steal), and the sites timed out on and off until 2026-12-14.
+Fixed on 2026-12-14: the clients were killed, the rule moved to
+/root/backups/logrotate/, and every running container on the box restarted,
+which clears dockerd's stale size (`docker logs` answers on all 20 again).
+Restarting chat_nginx also cleared a 502 on api.chat. chat_app and chat_reverb
+had lost their restart policy, so it is back on them and in the server's
+chatroom/docker-compose.prod.yml. Still run `docker logs` under `timeout`.
+
 Once the user has a free UptimeRobot or Better Stack account, add HTTP(S)
 monitors at a 5-minute interval with email alerts for:
   https://mission-employed.vanndavidteng.com/                 (keyword: id="root")
@@ -99,7 +117,7 @@ will depend on it. Tick this box with the date.
 
 ### Re-enable the uptime monitor
 
-- [ ] Due around 2026-12-16, if nothing has been pushed by then
+- [ ] Due around 2027-02-12, if nothing has been pushed by then (main was last pushed 2026-12-14)
 
 ```
 GitHub pauses scheduled workflows in a public repository after 60 days with no
