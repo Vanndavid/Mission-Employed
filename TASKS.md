@@ -98,6 +98,13 @@ Restarting chat_nginx also cleared a 502 on api.chat. chat_app and chat_reverb
 had lost their restart policy, so it is back on them and in the server's
 chatroom/docker-compose.prod.yml. Still run `docker logs` under `timeout`.
 
+The runner also raises false alarms. On 2026-12-15 at 02:08 UTC it could not
+connect while the server was idle and a crawler reached Traefik mid-failure,
+and 2026-12-12 10:38 looked the same. Since 2026-12-16 a failing run records
+the network path from the runner (scripts/uptime-diagnose.sh, in the issue),
+which tells a runner-side fault from ours. A service that checks from several
+places and confirms before alerting would not have paged for either.
+
 Once the user has a free UptimeRobot or Better Stack account, add HTTP(S)
 monitors at a 5-minute interval with email alerts for:
   https://mission-employed.vanndavidteng.com/                 (keyword: id="root")
@@ -117,7 +124,7 @@ will depend on it. Tick this box with the date.
 
 ### Re-enable the uptime monitor
 
-- [ ] Due around 2027-02-12, if nothing has been pushed by then (main was last pushed 2026-12-14)
+- [ ] Due around 2027-02-14, if nothing has been pushed by then (main was last pushed 2026-12-16)
 
 ```
 GitHub pauses scheduled workflows in a public repository after 60 days with no

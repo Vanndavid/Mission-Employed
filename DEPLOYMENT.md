@@ -83,6 +83,24 @@ GitHub emails you about it. While the outage lasts, it comments only when
 *what* is failing changes, not every 10 minutes. It closes the issue on
 recovery. A failing run also goes red, so the Actions failure email arrives too.
 
+**A failing run also records where the path broke.** It runs
+[`scripts/uptime-diagnose.sh`](scripts/uptime-diagnose.sh) on the runner and
+folds the output into the issue under *Network path from the runner*:
+
+| Section | Read it as |
+| --- | --- |
+| Runner | If github.com and Cloudflare fail too, the runner had no internet. Not us. |
+| DNS | The address the name resolved to, from the runner and from 1.1.1.1 and 8.8.8.8 |
+| Connect | TCP to 22, 80 and 443. 22 is sshd on the host, so 22 connecting while 443 does not points at Docker or Traefik; nothing connecting means the box is off or the network dropped the runner |
+| Request | Which phase of one HTTPS request stalled: connect, TLS, first byte |
+| Path | `mtr` to port 443, hop by hop. Where the hops stop is where packets were lost |
+
+For a baseline with the site up, use Actions → Uptime → *Run workflow* with
+*diagnose* ticked. On 2026-12-16 a runner in AWS us-east-1 reached the server
+in about 55 ms through Level3 (AS3356, Phoenix), Iron Mountain (AS12025) and
+Cogent (AS174) to Hostinger (AS47583). Run the script by hand from anywhere;
+it uses `mtr` only if it is installed.
+
 `/api/health` returns **503** as soon as the database or storage check fails,
 so `deploy.sh` rolls back a deploy that boots but cannot reach its data. The
 reason goes to the log and never into the response. Laravel logs to stderr in
@@ -116,6 +134,11 @@ Limits worth knowing:
   `TASKS.md`.
 - The monitor runs inside GitHub. If GitHub Actions itself is down, nothing
   alerts you.
+- **One runner failing to connect is not proof the site was down.** On
+  2026-12-12 at 10:38 and 2026-12-15 at 02:08 UTC the runner could not open a
+  connection while the server was idle and healthy, and on 2026-12-15 a
+  crawler reached the same Traefik mid-failure. Check the diagnostics before
+  treating an alert as an outage.
 
 ## Backups
 
