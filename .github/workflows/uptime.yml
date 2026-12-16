@@ -4,11 +4,19 @@ name: Uptime
 # that GitHub actually honours every few hours (see DEPLOYMENT.md). While
 # anything fails, one open issue labelled `outage` holds the history: opened on
 # the first failure (GitHub emails the repo owner), commented on when the
-# failure changes, and closed automatically on recovery. See DEPLOYMENT.md.
+# failure changes, and closed automatically on recovery. A failing run also
+# records the network path from the runner (scripts/uptime-diagnose.sh), so the
+# issue says whether the runner, the network or the server was at fault. See
+# DEPLOYMENT.md.
 on:
   schedule:
     - cron: '*/10 * * * *'
   workflow_dispatch:
+    inputs:
+      diagnose:
+        description: Record the network path from the runner even if the site is up
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -21,7 +29,8 @@ concurrency:
 jobs:
   probe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    # A failing run takes about 2 minutes to probe and up to 3 to diagnose.
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -34,6 +43,15 @@ jobs:
           scripts/uptime-check.sh | tee report.txt
           echo "failed=$([[ ${PIPESTATUS[0]} == 0 ]] && echo false || echo true)" >> "$GITHUB_OUTPUT"
 
+      - name: Record the network path from the runner
+        if: steps.check.outputs.failed == 'true' || inputs.diagnose
+        # Diagnostics are a nice-to-have: they must never stop the issue step.
+        continue-on-error: true
+        run: |
+          set +e
+          timeout 180 scripts/uptime-diagnose.sh | tee diagnose.txt
+          printf '## Network path from the runner\n\n```\n%s\n```\n' "$(cat diagnose.txt)" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Open, update or close the outage issue
         env:
           GH_TOKEN: ${{ github.token }}
@@ -45,7 +63,9 @@ jobs:
 
           issue=$(gh issue list --label outage --state open --json number --jq '.[0].number')
           failures=$(grep '^FAIL' report.txt || true)
-          body=$(printf '```\n%s\n```\n\n[Run](%s)' "$(cat report.txt)" "$RUN_URL")
+          diag=
+          [[ -s diagnose.txt ]] && diag=$(printf '\n\n<details><summary>Network path from the runner</summary>\n\n```\n%s\n```\n</details>' "$(cat diagnose.txt)")
+          body=$(printf '```\n%s\n```%s\n\n[Run](%s)' "$(cat report.txt)" "$diag" "$RUN_URL")
 
           if [[ $FAILED == true ]]; then
             if [[ -z $issue ]]; then

@@ -44,7 +44,9 @@ probe spa    /                                          '<div id="root">'
 probe api    /api/health                                '"status":"ok"'
 probe mcp    /.well-known/oauth-protected-resource/mcp  '"resource"'
 
-expiry=$(echo | openssl s_client -servername "$HOST" -connect "$HOST:443" 2>/dev/null \
+# The timeout matters when the host is unreachable: without it s_client waits
+# out the kernel's connect retries, about two minutes.
+expiry=$(echo | timeout 20 openssl s_client -servername "$HOST" -connect "$HOST:443" 2>/dev/null \
   | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
 if [[ -z $expiry ]]; then
   report FAIL tls "could not read the certificate for $HOST"
