@@ -65,6 +65,14 @@ script. This setup follows the same idea and closes the gaps in it:
 
 ## Monitoring
 
+> **Off since 2026-12-18.** The Uptime workflow is disabled in GitHub
+> (`disabled_manually`), because the runner kept opening `outage` issues
+> while the site was up (2026-12-12, -15, -16 and -17; see the last limit
+> below). Nothing watches the site until it is turned back on with
+> `gh workflow enable uptime.yml` or an external monitor replaces it
+> (`TASKS.md`). The rest of this section describes the workflow as it runs
+> when enabled; the probe still works by hand.
+
 **[`.github/workflows/uptime.yml`](.github/workflows/uptime.yml) probes the
 live site from outside**, through Traefik and TLS, the same way a user reaches
 it. It is scheduled every 10 minutes, but GitHub runs it far less often: see

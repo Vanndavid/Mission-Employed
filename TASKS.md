@@ -54,10 +54,15 @@ date.
 
 ### Move uptime monitoring to an external service
 
-- [ ] Needs the user to create the account; then about ten minutes
+- [ ] Needs the user to create the account; then about ten minutes. Until then nothing watches the site: the Uptime workflow is off since 2026-12-18
 
 ```
-The Uptime workflow is scheduled every 10 minutes, but GitHub runs it every
+The Uptime workflow (.github/workflows/uptime.yml) has been disabled in GitHub
+since 2026-12-18 (`disabled_manually`): its runner kept opening outage issues
+while the site was up (2026-12-12, -15, -16 and -17), and the owner asked for
+it to be turned off. Until this lands, nothing watches the site.
+
+When it ran, it was scheduled every 10 minutes, but GitHub ran it every
 few hours (a median of about 5 hours between runs in Sep–Oct 2026; see
 Monitoring in DEPLOYMENT.md). The first real outage, on 2026-10-13, was a
 network-level blip at the host: the server and containers stayed up, and it
@@ -116,26 +121,11 @@ other sites behind the same Traefik watched too, since they share its fate:
 pte-practice, aicompliance, api.aicompliance, chat, api.chat, vms and
 api.vms (all .vanndavidteng.com; api.vms answers /up with 200).
 
-Then update Monitoring in DEPLOYMENT.md to name the service as the alarm and
-uptime.yml as the backstop, keep uptime.yml (it costs nothing on a public
-repo), and drop the "Re-enable the uptime monitor" item below, since nothing
-will depend on it. Tick this box with the date.
-```
-
-### Re-enable the uptime monitor
-
-- [ ] Due around 2027-02-14, if nothing has been pushed by then (main was last pushed 2026-12-16)
-
-```
-GitHub pauses scheduled workflows in a public repository after 60 days with no
-commits. When that happens the Uptime workflow (.github/workflows/uptime.yml)
-stops probing mission-employed.vanndavidteng.com and nothing says the site is
-down. GitHub emails a warning first.
-
-Re-enable it with `gh workflow enable uptime.yml`, or Actions -> Uptime ->
-Enable workflow. Then trigger one run (`gh workflow run uptime.yml`) and
-confirm it is green. Tick this box in TASKS.md with the date, and if the
-project is still parked, move the due date on by 60 days rather than ticking.
+Then update Monitoring in DEPLOYMENT.md to name the service as the alarm.
+Leave uptime.yml disabled: the service replaces it. Keep the file and its
+scripts, which still work by hand (`gh workflow run` needs it enabled, but
+scripts/uptime-check.sh and scripts/uptime-diagnose.sh run anywhere). Tick
+this box with the date.
 ```
 
 ### Refresh Gemini prices after 2027-01-01
